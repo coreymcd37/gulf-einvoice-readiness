@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="t">
+  <title id="t">ReadyRegs Gulf E-Invoicing Readiness</title>
+  <rect width="512" height="512" rx="96" fill="#0B3C5D"/>
+  <path d="M148 96h150l78 78v226a24 24 0 0 1-24 24H148a24 24 0 0 1-24-24V120a24 24 0 0 1 24-24z" fill="#FFFFFF"/>
+  <path d="M298 96v54a24 24 0 0 0 24 24h54z" fill="#CFE3EE"/>
+  <rect x="164" y="216" width="144" height="16" rx="8" fill="#9DB9CA"/>
+  <rect x="164" y="256" width="184" height="16" rx="8" fill="#9DB9CA"/>
+  <rect x="164" y="296" width="120" height="16" rx="8" fill="#9DB9CA"/>
+  <circle cx="352" cy="368" r="76" fill="#1FA37A"/>
+  <path d="M316 368l28 28 52-56" fill="none" stroke="#FFFFFF" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

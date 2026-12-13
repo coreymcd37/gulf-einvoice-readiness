@@ -1,0 +1,36 @@
+{
+  "name": "gulf-einvoice-readiness",
+  "description": "Pre-validate, convert and test UAE PINT-AE and Saudi ZATCA e-invoices from your agent: format checks, rule explanations, QR decoding, field mapping, fixtures and sandbox readiness.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Corey McDaniel"
+  },
+  "homepage": "https://readyregs.com",
+  "repository": "https://github.com/coreymcd37/gulf-einvoice-readiness",
+  "license": "MIT",
+  "keywords": [
+    "e-invoicing",
+    "uae",
+    "pint-ae",
+    "saudi-arabia",
+    "zatca",
+    "fatoora",
+    "peppol",
+    "ubl",
+    "vat",
+    "mcp"
+  ],
+  "logo": "assets/logo.svg",
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json",
+  "variables": {
+    "type": "object",
+    "properties": {
+      "READYREGS_API_KEY": {
+        "type": "string",
+        "title": "ReadyRegs API key",
+        "description": "Optional. Leave empty to use the free tools. Add a key from readyregs.com to raise limits and use the paid tools."
+      }
+    }
+  }
+}

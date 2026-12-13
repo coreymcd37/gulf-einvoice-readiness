@@ -1,0 +1,471 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Gulf E-Invoicing Readiness tools",
+  "description": "Tool catalog for the ReadyRegs MCP server at https://mcp.readyregs.com/mcp.",
+  "version": "0.1.0",
+  "tiers": {
+    "free_no_key": "Works without an API key, rate limited per IP.",
+    "freemium": "Free monthly allowance with an API key; paid plans raise it.",
+    "paid": "Requires an API key on a paid plan.",
+    "outcome": "One-time purchase for a finished deliverable."
+  },
+  "approval": {
+    "none": "Safe to call without asking the user.",
+    "required": "Ask the user and wait for a clear yes before calling."
+  },
+  "tools": [
+    {
+      "name": "gulf_einvoice_requirements",
+      "title": "Gulf e-invoicing requirements",
+      "tier": "free_no_key",
+      "approval": "none",
+      "description": "Returns the e-invoicing requirements for the UAE (PINT-AE) or Saudi Arabia (ZATCA): document types, mandatory fields, timelines and onboarding steps, each with a source link.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string",
+            "enum": [
+              "AE",
+              "SA"
+            ],
+            "description": "AE for the UAE (PINT-AE), SA for Saudi Arabia (ZATCA)."
+          },
+          "topic": {
+            "type": "string",
+            "enum": [
+              "overview",
+              "document_types",
+              "mandatory_fields",
+              "timeline",
+              "onboarding"
+            ],
+            "default": "overview"
+          }
+        },
+        "required": [
+          "country"
+        ],
+        "additionalProperties": false
+      },
+      "outputSummary": "Structured summary for the requested topic, a list of source links, and the date the content was last reviewed."
+    },
+    {
+      "name": "check_tax_id_format",
+      "title": "Check tax ID format",
+      "tier": "free_no_key",
+      "approval": "none",
+      "description": "Checks the format of a UAE Tax Registration Number (TRN) or a Saudi VAT registration number. Format only: it does not confirm the number is registered.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string",
+            "enum": [
+              "AE",
+              "SA"
+            ],
+            "description": "AE for the UAE (PINT-AE), SA for Saudi Arabia (ZATCA)."
+          },
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "description": "Tax ID as written on the invoice. Spaces and hyphens are ignored."
+          }
+        },
+        "required": [
+          "country",
+          "value"
+        ],
+        "additionalProperties": false
+      },
+      "outputSummary": "valid flag, normalized value, a list of format issues, and a reminder that registration must be confirmed with the tax authority."
+    },
+    {
+      "name": "explain_rule",
+      "title": "Explain a validation rule",
+      "tier": "free_no_key",
+      "approval": "none",
+      "description": "Explains a PINT-AE or ZATCA business rule by ID (for example ibr-132-ae or BR-KSA-40): what it checks, common causes, and how to fix it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "rule_id": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 64,
+            "description": "Rule identifier exactly as shown in a validation error."
+          },
+          "country": {
+            "type": "string",
+            "enum": [
+              "AE",
+              "SA"
+            ],
+            "description": "Optional hint when the rule ID alone is ambiguous."
+          }
+        },
+        "required": [
+          "rule_id"
+        ],
+        "additionalProperties": false
+      },
+      "outputSummary": "rule_id, standard, plain-language meaning, typical causes, a fix, the XPath context where available, and a source link."
+    },
+    {
+      "name": "decode_zatca_qr",
+      "title": "Decode ZATCA QR",
+      "tier": "free_no_key",
+      "approval": "none",
+      "description": "Decodes the Base64 TLV payload of a ZATCA e-invoice QR code and checks its structure. It reads the data only; it does not verify signatures or certificates.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "qr_base64": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 2000,
+            "pattern": "^[A-Za-z0-9+/=\\s]+$",
+            "description": "Base64 string read from the QR code."
+          }
+        },
+        "required": [
+          "qr_base64"
+        ],
+        "additionalProperties": false
+      },
+      "outputSummary": "The decoded tags with names and values, whether the payload has the five basic tags or the extended set, and a list of structural issues."
+    },
+    {
+      "name": "validate_invoice",
+      "title": "Validate an invoice",
+      "tier": "freemium",
+      "approval": "none",
+      "freeAllowance": {
+        "limit": 50,
+        "period": "month"
+      },
+      "description": "Validates one UBL invoice against the PINT-AE rules (UAE) or the ZATCA XML implementation rules (Saudi Arabia) and returns each finding with a fix hint.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string",
+            "enum": [
+              "AE",
+              "SA"
+            ],
+            "description": "AE for the UAE (PINT-AE), SA for Saudi Arabia (ZATCA)."
+          },
+          "invoice_xml": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000000,
+            "description": "Invoice XML (UBL 2.1). Processed in memory for this request only."
+          },
+          "ruleset_version": {
+            "type": "string",
+            "maxLength": 32,
+            "description": "Optional. Defaults to the latest ruleset the server supports."
+          }
+        },
+        "required": [
+          "country",
+          "invoice_xml"
+        ],
+        "additionalProperties": false
+      },
+      "outputSummary": "valid flag, findings with rule_id, severity, message, XPath, line and fix hint, error and warning counts, the ruleset version used, and remaining free allowance."
+    },
+    {
+      "name": "map_fields",
+      "title": "Map source fields to the invoice schema",
+      "tier": "freemium",
+      "approval": "none",
+      "description": "Suggests how fields from an ERP, CSV or JSON export map to PINT-AE or ZATCA invoice terms, with XPath targets and notes on gaps.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string",
+            "enum": [
+              "AE",
+              "SA"
+            ],
+            "description": "AE for the UAE (PINT-AE), SA for Saudi Arabia (ZATCA)."
+          },
+          "source_fields": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 500,
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "Field or column names from the source system."
+          },
+          "sample_record": {
+            "type": "object",
+            "description": "Optional single sample record to improve the mapping. Use synthetic or masked values."
+          }
+        },
+        "required": [
+          "country",
+          "source_fields"
+        ],
+        "additionalProperties": false
+      },
+      "outputSummary": "Mappings with source field, target term, XPath, confidence and notes, plus required target fields that nothing maps to."
+    },
+    {
+      "name": "convert_invoice",
+      "title": "Convert invoice data to UBL XML",
+      "tier": "paid",
+      "approval": "none",
+      "description": "Converts JSON or CSV invoice data into UBL XML for PINT-AE or ZATCA, using a mapping from map_fields, then runs a validation pass on the result.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string",
+            "enum": [
+              "AE",
+              "SA"
+            ],
+            "description": "AE for the UAE (PINT-AE), SA for Saudi Arabia (ZATCA)."
+          },
+          "input_format": {
+            "type": "string",
+            "enum": [
+              "json",
+              "csv"
+            ]
+          },
+          "data": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000000,
+            "description": "Invoice data as a JSON or CSV string."
+          },
+          "mapping": {
+            "type": "array",
+            "description": "Optional mapping returned by map_fields.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "source": {
+                  "type": "string"
+                },
+                "target": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "source",
+                "target"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "country",
+          "input_format",
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "outputSummary": "The generated invoice XML, conversion warnings, and a validation summary for the output."
+    },
+    {
+      "name": "generate_fixtures",
+      "title": "Generate test invoices",
+      "tier": "freemium",
+      "approval": "none",
+      "description": "Generates synthetic test invoices for common scenarios, including deliberately invalid ones, so you can exercise a validator or integration.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string",
+            "enum": [
+              "AE",
+              "SA"
+            ],
+            "description": "AE for the UAE (PINT-AE), SA for Saudi Arabia (ZATCA)."
+          },
+          "scenario": {
+            "type": "string",
+            "enum": [
+              "standard_tax_invoice",
+              "simplified_invoice",
+              "credit_note",
+              "debit_note",
+              "zero_rated",
+              "exempt",
+              "export"
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10,
+            "default": 1
+          },
+          "include_invalid": {
+            "type": "boolean",
+            "default": false,
+            "description": "Also return variants that fail on purpose, labelled with the rule they break."
+          }
+        },
+        "required": [
+          "country",
+          "scenario"
+        ],
+        "additionalProperties": false
+      },
+      "outputSummary": "Fixtures with name, scenario, XML and the expected validation result. All data is synthetic."
+    },
+    {
+      "name": "batch_validate",
+      "title": "Validate a batch of invoices",
+      "tier": "paid",
+      "approval": "none",
+      "description": "Validates up to 100 invoices in one call and groups the findings so repeated problems are easy to spot.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string",
+            "enum": [
+              "AE",
+              "SA"
+            ],
+            "description": "AE for the UAE (PINT-AE), SA for Saudi Arabia (ZATCA)."
+          },
+          "invoices": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "invoice_xml": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000000,
+                  "description": "Invoice XML (UBL 2.1). Processed in memory for this request only."
+                }
+              },
+              "required": [
+                "name",
+                "invoice_xml"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "ruleset_version": {
+            "type": "string",
+            "maxLength": 32
+          }
+        },
+        "required": [
+          "country",
+          "invoices"
+        ],
+        "additionalProperties": false
+      },
+      "outputSummary": "Per-invoice results, pass and fail totals, and the most frequent rule failures with counts."
+    },
+    {
+      "name": "run_zatca_sandbox",
+      "title": "Run an invoice through the ZATCA sandbox",
+      "tier": "paid",
+      "approval": "required",
+      "approvalReason": "Sends the invoice to a ZATCA non-production environment using the user's own simulation credentials. Production is never available.",
+      "description": "Submits an invoice to a ZATCA non-production environment (developer portal sandbox or simulation) using simulation credentials the user stored in their ReadyRegs account. It never connects to production.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "environment": {
+            "type": "string",
+            "enum": [
+              "developer_portal",
+              "simulation"
+            ],
+            "description": "Non-production environments only."
+          },
+          "invoice_xml": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000000,
+            "description": "Invoice XML (UBL 2.1). Processed in memory for this request only."
+          },
+          "credential_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "ID of a simulation credential saved in the user's ReadyRegs account. Never pass secrets in this field."
+          }
+        },
+        "required": [
+          "environment",
+          "invoice_xml",
+          "credential_ref"
+        ],
+        "additionalProperties": false
+      },
+      "outputSummary": "The sandbox response status, ZATCA validation messages mapped to rule IDs, and the environment used."
+    },
+    {
+      "name": "readiness_report",
+      "title": "Readiness report",
+      "tier": "outcome",
+      "approval": "required",
+      "approvalReason": "Creates a one-time paid report and uses report credit or a purchase on the user's account.",
+      "description": "Builds a one-time readiness report for a set of invoices: pass rates, recurring failures, field gaps and a prioritised fix list.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string",
+            "enum": [
+              "AE",
+              "SA",
+              "both"
+            ]
+          },
+          "batch_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "ID from a previous batch_validate call."
+          },
+          "company_name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "pdf",
+              "json"
+            ],
+            "default": "pdf"
+          }
+        },
+        "required": [
+          "country",
+          "batch_id"
+        ],
+        "additionalProperties": false
+      },
+      "outputSummary": "report_id, a time-limited download link, an overall readiness summary, and the top findings."
+    }
+  ]
+}
