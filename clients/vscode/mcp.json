@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "readyregs": {
+      "type": "http",
+      "url": "https://mcp.readyregs.com/mcp"
+    }
+  }
+}

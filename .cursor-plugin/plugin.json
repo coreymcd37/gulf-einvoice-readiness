@@ -1,7 +1,7 @@
 {
   "name": "gulf-einvoice-readiness",
-  "description": "Pre-validate, convert and test UAE PINT-AE and Saudi ZATCA e-invoices from your agent: format checks, rule explanations, QR decoding, field mapping, fixtures and sandbox readiness.",
-  "version": "0.1.0",
+  "description": "Pre-validate, convert and test UAE PINT AE and Saudi ZATCA e-invoices from your agent: rule checks with fixes, QR decoding, field mapping, CSV and JSON to UBL, fixtures, batch checks and ZATCA sandbox runs.",
+  "version": "1.0.0",
   "author": {
     "name": "Corey McDaniel"
   },

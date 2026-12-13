@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "readyregs": {
+      "type": "http",
+      "url": "https://mcp.readyregs.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ${READYREGS_API_KEY:-}"
+      }
+    }
+  }
+}

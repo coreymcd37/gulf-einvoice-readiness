@@ -1,0 +1,24 @@
+name: Validate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Check manifests, configs, schemas and skills
+        run: node scripts/validate.mjs
+      - name: Check server.json against the MCP Registry schema
+        run: |
+          curl -fsSL "$(node -p "require('./server.json').\$schema")" -o /tmp/server.schema.json
+          npx --yes -p ajv-cli@5 -p ajv-formats@3 ajv validate --strict=false -c ajv-formats -s /tmp/server.schema.json -d server.json

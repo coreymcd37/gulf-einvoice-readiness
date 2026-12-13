@@ -1,0 +1,34 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.coreymcd37/gulf-einvoice-readiness",
+  "title": "Gulf E-Invoicing Readiness",
+  "description": "Validate, convert and test UAE PINT AE and Saudi ZATCA e-invoices before go-live.",
+  "version": "1.0.0",
+  "websiteUrl": "https://readyregs.com",
+  "repository": {
+    "url": "https://github.com/coreymcd37/gulf-einvoice-readiness",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.readyregs.com/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Optional ReadyRegs API key as a Bearer token. Leave it out to use the free tier.",
+          "value": "Bearer {api_key}",
+          "isRequired": false,
+          "isSecret": true,
+          "variables": {
+            "api_key": {
+              "description": "ReadyRegs API key (starts with rr_live_)",
+              "isRequired": false,
+              "isSecret": true
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

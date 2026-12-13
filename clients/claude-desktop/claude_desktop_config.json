@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "readyregs": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://mcp.readyregs.com/mcp",
+        "--header",
+        "Authorization:${AUTH_HEADER}"
+      ],
+      "env": {
+        "AUTH_HEADER": "Bearer rr_live_your_key_here"
+      }
+    }
+  }
+}

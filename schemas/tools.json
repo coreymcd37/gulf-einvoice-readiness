@@ -1,25 +1,33 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Gulf E-Invoicing Readiness tools",
-  "description": "Tool catalog for the ReadyRegs MCP server at https://mcp.readyregs.com/mcp.",
-  "version": "0.1.0",
+  "title": "ReadyRegs Gulf E-Invoicing Readiness tool catalog",
+  "description": "Generated from the server tool definitions. Do not edit by hand.",
+  "version": "1.0.0",
+  "server": {
+    "url": "https://mcp.readyregs.com/mcp",
+    "transport": "streamable-http",
+    "auth": "Optional Bearer API key. Without a key the anonymous tier applies."
+  },
   "tiers": {
-    "free_no_key": "Works without an API key, rate limited per IP.",
-    "freemium": "Free monthly allowance with an API key; paid plans raise it.",
-    "paid": "Requires an API key on a paid plan.",
-    "outcome": "One-time purchase for a finished deliverable."
+    "free": "Unmetered reference tools. No key needed.",
+    "freemium": "Metered. Anonymous: 10 validations, 5 mappings and 5 fixtures per day. Free key: 50 validations per month.",
+    "paid": "Needs an API key. Small allowances on the free key, more on paid plans.",
+    "outcome": "Charged per delivered outcome (report credits)."
   },
-  "approval": {
-    "none": "Safe to call without asking the user.",
-    "required": "Ask the user and wait for a clear yes before calling."
-  },
+  "approval": "Tools marked approval_required return a description and do nothing until called again with approved: true.",
   "tools": [
     {
       "name": "gulf_einvoice_requirements",
       "title": "Gulf e-invoicing requirements",
-      "tier": "free_no_key",
-      "approval": "none",
-      "description": "Returns the e-invoicing requirements for the UAE (PINT-AE) or Saudi Arabia (ZATCA): document types, mandatory fields, timelines and onboarding steps, each with a source link.",
+      "description": "Explains UAE (PINT AE, five-corner Peppol) or Saudi (ZATCA Fatoora) e-invoicing obligations by topic: overview, document_types, mandatory_fields, timeline, onboarding or penalties. Use it before mapping data or when a user asks what applies to them and when. Returns key points with official source links and a review date. Free, no key needed.",
+      "tier": "free",
+      "requires_key": false,
+      "approval_required": false,
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -29,33 +37,113 @@
               "AE",
               "SA"
             ],
-            "description": "AE for the UAE (PINT-AE), SA for Saudi Arabia (ZATCA)."
+            "description": "AE for the UAE (PINT AE), SA for Saudi Arabia (ZATCA)."
           },
           "topic": {
+            "default": "overview",
             "type": "string",
             "enum": [
               "overview",
               "document_types",
               "mandatory_fields",
               "timeline",
-              "onboarding"
-            ],
-            "default": "overview"
+              "onboarding",
+              "penalties"
+            ]
           }
         },
         "required": [
           "country"
-        ],
-        "additionalProperties": false
+        ]
       },
-      "outputSummary": "Structured summary for the requested topic, a list of source links, and the date the content was last reviewed."
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string",
+            "enum": [
+              "AE",
+              "SA"
+            ],
+            "description": "AE for the UAE (PINT AE), SA for Saudi Arabia (ZATCA)."
+          },
+          "topic": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "field"
+              ],
+              "additionalProperties": {}
+            }
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "title",
+                "url"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "last_reviewed": {
+            "type": "string"
+          },
+          "disclaimer": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "country",
+          "topic",
+          "summary",
+          "points",
+          "sources",
+          "last_reviewed",
+          "disclaimer"
+        ],
+        "additionalProperties": {}
+      }
     },
     {
       "name": "check_tax_id_format",
       "title": "Check tax ID format",
-      "tier": "free_no_key",
-      "approval": "none",
-      "description": "Checks the format of a UAE Tax Registration Number (TRN) or a Saudi VAT registration number. Format only: it does not confirm the number is registered.",
+      "description": "Checks the format of a UAE TRN (15 digits, starts with 1, ends with 03) or TIN (10 digits), or a Saudi VAT number (15 digits, starts and ends with 3). Use it while cleaning master data or before building an invoice. Returns the detected type, validity, issues and the rule behind the check. Format only; it does not confirm the registration exists. Free, no key needed.",
+      "tier": "free",
+      "requires_key": false,
+      "approval_required": false,
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -65,37 +153,95 @@
               "AE",
               "SA"
             ],
-            "description": "AE for the UAE (PINT-AE), SA for Saudi Arabia (ZATCA)."
+            "description": "AE for the UAE (PINT AE), SA for Saudi Arabia (ZATCA)."
           },
           "value": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 40,
-            "description": "Tax ID as written on the invoice. Spaces and hyphens are ignored."
+            "maxLength": 64
+          },
+          "expected_type": {
+            "type": "string",
+            "enum": [
+              "trn",
+              "tin",
+              "vat"
+            ]
           }
         },
         "required": [
           "country",
           "value"
-        ],
-        "additionalProperties": false
+        ]
       },
-      "outputSummary": "valid flag, normalized value, a list of format issues, and a reminder that registration must be confirmed with the tax authority."
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string",
+            "enum": [
+              "AE",
+              "SA"
+            ],
+            "description": "AE for the UAE (PINT AE), SA for Saudi Arabia (ZATCA)."
+          },
+          "input": {
+            "type": "string"
+          },
+          "normalized": {
+            "type": "string"
+          },
+          "detected_type": {
+            "type": "string"
+          },
+          "valid": {
+            "type": "boolean"
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rule_id": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "country",
+          "input",
+          "normalized",
+          "detected_type",
+          "valid",
+          "issues",
+          "rule_id",
+          "note"
+        ],
+        "additionalProperties": {}
+      }
     },
     {
       "name": "explain_rule",
       "title": "Explain a validation rule",
-      "tier": "free_no_key",
-      "approval": "none",
-      "description": "Explains a PINT-AE or ZATCA business rule by ID (for example ibr-132-ae or BR-KSA-40): what it checks, common causes, and how to fix it.",
+      "description": "Explains a PINT AE, ZATCA or ReadyRegs rule id (for example IBR-132-AE, BR-KSA-40 or RR-XML-02): what it requires, its severity, the official source, a suggested fix and whether validate_invoice checks it. Use it to turn a validation finding into a concrete change. Free, no key needed.",
+      "tier": "free",
+      "requires_key": false,
+      "approval_required": false,
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
       "inputSchema": {
         "type": "object",
         "properties": {
           "rule_id": {
             "type": "string",
             "minLength": 2,
-            "maxLength": 64,
-            "description": "Rule identifier exactly as shown in a validation error."
+            "maxLength": 60
           },
           "country": {
             "type": "string",
@@ -103,50 +249,166 @@
               "AE",
               "SA"
             ],
-            "description": "Optional hint when the rule ID alone is ambiguous."
+            "description": "AE for the UAE (PINT AE), SA for Saudi Arabia (ZATCA)."
           }
         },
         "required": [
           "rule_id"
-        ],
-        "additionalProperties": false
+        ]
       },
-      "outputSummary": "rule_id, standard, plain-language meaning, typical causes, a fix, the XPath context where available, and a source link."
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "found": {
+            "type": "boolean"
+          },
+          "rule_id": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "standard": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "fix": {
+            "type": "string"
+          },
+          "checked_by_readyregs": {
+            "type": "boolean"
+          },
+          "suggestions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "rule_id": {
+                  "type": "string"
+                },
+                "country": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "rule_id",
+                "country",
+                "message"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "found",
+          "rule_id"
+        ],
+        "additionalProperties": {}
+      }
     },
     {
       "name": "decode_zatca_qr",
-      "title": "Decode ZATCA QR",
-      "tier": "free_no_key",
-      "approval": "none",
-      "description": "Decodes the Base64 TLV payload of a ZATCA e-invoice QR code and checks its structure. It reads the data only; it does not verify signatures or certificates.",
+      "title": "Decode a ZATCA QR code",
+      "description": "Decodes the base64 TLV payload of a ZATCA invoice QR code into its tags: seller name, VAT number, timestamp, totals and, for Phase 2, the hash, signature and public key. Use it to check what a printed or embedded QR really contains. Returns fields, detected phase and any structural issues. Free, no key needed.",
+      "tier": "free",
+      "requires_key": false,
+      "approval_required": false,
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
       "inputSchema": {
         "type": "object",
         "properties": {
           "qr_base64": {
             "type": "string",
             "minLength": 4,
-            "maxLength": 2000,
-            "pattern": "^[A-Za-z0-9+/=\\s]+$",
-            "description": "Base64 string read from the QR code."
+            "maxLength": 4000
           }
         },
         "required": [
           "qr_base64"
-        ],
-        "additionalProperties": false
+        ]
       },
-      "outputSummary": "The decoded tags with names and values, whether the payload has the five basic tags or the extended set, and a list of structural issues."
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "valid": {
+            "type": "boolean"
+          },
+          "phase": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "tag": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "tag"
+              ],
+              "additionalProperties": {}
+            }
+          },
+          "fields": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "byte_length": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "valid",
+          "phase",
+          "tags",
+          "fields",
+          "issues",
+          "byte_length"
+        ],
+        "additionalProperties": {}
+      }
     },
     {
       "name": "validate_invoice",
-      "title": "Validate an invoice",
+      "title": "Validate an e-invoice",
+      "description": "Validates one UBL 2.1 invoice or credit note against PINT AE 1.0.5 (UAE) or the ZATCA rule set (Saudi Arabia), including totals, VAT breakdown, tax IDs, codes, QR and signature presence. Use it whenever an invoice is created or changed. Returns valid, counts and findings with rule id, severity, XPath, line and a fix. Free tier: 10 per day without a key, 50 per month with a free key. The XML is processed in memory and never stored.",
       "tier": "freemium",
-      "approval": "none",
-      "freeAllowance": {
-        "limit": 50,
-        "period": "month"
+      "meter": "validations",
+      "requires_key": false,
+      "approval_required": false,
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
       },
-      "description": "Validates one UBL invoice against the PINT-AE rules (UAE) or the ZATCA XML implementation rules (Saudi Arabia) and returns each finding with a fix hint.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -156,34 +418,206 @@
               "AE",
               "SA"
             ],
-            "description": "AE for the UAE (PINT-AE), SA for Saudi Arabia (ZATCA)."
+            "description": "AE for the UAE (PINT AE), SA for Saudi Arabia (ZATCA)."
           },
           "invoice_xml": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 2000000,
-            "description": "Invoice XML (UBL 2.1). Processed in memory for this request only."
+            "maxLength": 5000000,
+            "description": "The complete UBL 2.1 XML document."
           },
           "ruleset_version": {
+            "description": "Pin a ruleset; leave empty for the current one.",
             "type": "string",
-            "maxLength": 32,
-            "description": "Optional. Defaults to the latest ruleset the server supports."
+            "maxLength": 60
+          },
+          "max_findings": {
+            "default": 100,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500
           }
         },
         "required": [
           "country",
           "invoice_xml"
-        ],
-        "additionalProperties": false
+        ]
       },
-      "outputSummary": "valid flag, findings with rule_id, severity, message, XPath, line and fix hint, error and warning counts, the ruleset version used, and remaining free allowance."
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string",
+            "enum": [
+              "AE",
+              "SA"
+            ],
+            "description": "AE for the UAE (PINT AE), SA for Saudi Arabia (ZATCA)."
+          },
+          "valid": {
+            "type": "boolean"
+          },
+          "document": {
+            "type": "object",
+            "properties": {
+              "root": {
+                "type": "string"
+              },
+              "type_code": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "transaction_code": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "currency": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "line_count": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "root",
+              "type_code",
+              "transaction_code",
+              "currency",
+              "line_count"
+            ],
+            "additionalProperties": {}
+          },
+          "error_count": {
+            "type": "number"
+          },
+          "warning_count": {
+            "type": "number"
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "rule_id": {
+                  "type": "string"
+                },
+                "severity": {
+                  "type": "string",
+                  "enum": [
+                    "error",
+                    "warning"
+                  ]
+                },
+                "message": {
+                  "type": "string"
+                },
+                "xpath": {
+                  "type": "string"
+                },
+                "line": {
+                  "type": "number"
+                },
+                "fix": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "rule_id",
+                "severity",
+                "message"
+              ],
+              "additionalProperties": {}
+            }
+          },
+          "rules_checked": {
+            "type": "number"
+          },
+          "ruleset_version": {
+            "type": "string"
+          },
+          "quota": {
+            "type": "object",
+            "properties": {
+              "plan": {
+                "type": "string"
+              },
+              "meter": {
+                "type": "string"
+              },
+              "used": {
+                "type": "number"
+              },
+              "limit": {
+                "type": "number"
+              },
+              "remaining": {
+                "type": "number"
+              },
+              "period": {
+                "type": "string",
+                "enum": [
+                  "day",
+                  "month"
+                ]
+              },
+              "resets_at": {
+                "type": "string"
+              },
+              "overage_units": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "plan",
+              "meter",
+              "used",
+              "limit",
+              "remaining",
+              "period",
+              "resets_at"
+            ],
+            "additionalProperties": false
+          },
+          "notice": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "country",
+          "valid",
+          "document",
+          "error_count",
+          "warning_count",
+          "findings",
+          "rules_checked",
+          "ruleset_version"
+        ],
+        "additionalProperties": {}
+      }
     },
     {
       "name": "map_fields",
-      "title": "Map source fields to the invoice schema",
+      "title": "Map ERP fields to e-invoice fields",
+      "description": "Suggests how source columns from an ERP, spreadsheet or API map to the canonical ReadyRegs invoice fields and their PINT AE or ZATCA business terms. Use it before convert_invoice. Returns suggestions with confidence, unmapped columns, missing required fields and a ready mapping array. Pass a sample record to improve accuracy; values are used only for this call.",
       "tier": "freemium",
-      "approval": "none",
-      "description": "Suggests how fields from an ERP, CSV or JSON export map to PINT-AE or ZATCA invoice terms, with XPath targets and notes on gaps.",
+      "meter": "mappings",
+      "requires_key": false,
+      "approval_required": false,
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -193,38 +627,32 @@
               "AE",
               "SA"
             ],
-            "description": "AE for the UAE (PINT-AE), SA for Saudi Arabia (ZATCA)."
+            "description": "AE for the UAE (PINT AE), SA for Saudi Arabia (ZATCA)."
           },
           "source_fields": {
-            "type": "array",
             "minItems": 1,
-            "maxItems": 500,
+            "maxItems": 300,
+            "type": "array",
             "items": {
               "type": "string",
+              "minLength": 1,
               "maxLength": 200
-            },
-            "description": "Field or column names from the source system."
+            }
           },
           "sample_record": {
             "type": "object",
-            "description": "Optional single sample record to improve the mapping. Use synthetic or masked values."
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
           }
         },
         "required": [
           "country",
           "source_fields"
-        ],
-        "additionalProperties": false
+        ]
       },
-      "outputSummary": "Mappings with source field, target term, XPath, confidence and notes, plus required target fields that nothing maps to."
-    },
-    {
-      "name": "convert_invoice",
-      "title": "Convert invoice data to UBL XML",
-      "tier": "paid",
-      "approval": "none",
-      "description": "Converts JSON or CSV invoice data into UBL XML for PINT-AE or ZATCA, using a mapping from map_fields, then runs a validation pass on the result.",
-      "inputSchema": {
+      "outputSchema": {
         "type": "object",
         "properties": {
           "country": {
@@ -233,24 +661,54 @@
               "AE",
               "SA"
             ],
-            "description": "AE for the UAE (PINT-AE), SA for Saudi Arabia (ZATCA)."
+            "description": "AE for the UAE (PINT AE), SA for Saudi Arabia (ZATCA)."
           },
-          "input_format": {
-            "type": "string",
-            "enum": [
-              "json",
-              "csv"
-            ]
+          "mappings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "source": {
+                  "type": "string"
+                },
+                "target": {
+                  "type": "string"
+                },
+                "confidence": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "source",
+                "target",
+                "confidence"
+              ],
+              "additionalProperties": {}
+            }
           },
-          "data": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 2000000,
-            "description": "Invoice data as a JSON or CSV string."
+          "unmapped_sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "missing_required": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "target": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "target"
+              ],
+              "additionalProperties": {}
+            }
           },
           "mapping": {
             "type": "array",
-            "description": "Optional mapping returned by map_fields.",
             "items": {
               "type": "object",
               "properties": {
@@ -267,23 +725,81 @@
               ],
               "additionalProperties": false
             }
+          },
+          "note": {
+            "type": "string"
+          },
+          "quota": {
+            "type": "object",
+            "properties": {
+              "plan": {
+                "type": "string"
+              },
+              "meter": {
+                "type": "string"
+              },
+              "used": {
+                "type": "number"
+              },
+              "limit": {
+                "type": "number"
+              },
+              "remaining": {
+                "type": "number"
+              },
+              "period": {
+                "type": "string",
+                "enum": [
+                  "day",
+                  "month"
+                ]
+              },
+              "resets_at": {
+                "type": "string"
+              },
+              "overage_units": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "plan",
+              "meter",
+              "used",
+              "limit",
+              "remaining",
+              "period",
+              "resets_at"
+            ],
+            "additionalProperties": false
+          },
+          "notice": {
+            "type": "string"
           }
         },
         "required": [
           "country",
-          "input_format",
-          "data"
+          "mappings",
+          "unmapped_sources",
+          "missing_required",
+          "mapping",
+          "note"
         ],
-        "additionalProperties": false
-      },
-      "outputSummary": "The generated invoice XML, conversion warnings, and a validation summary for the output."
+        "additionalProperties": {}
+      }
     },
     {
       "name": "generate_fixtures",
       "title": "Generate test invoices",
+      "description": "Generates synthetic, deterministic UBL test invoices for a scenario (standard, simplified, credit note, debit note, zero rated, exempt, export or reverse charge) with the expected validation outcome. Use it to build test suites or to show a correct example. include_invalid adds labelled broken variants. Each fixture counts as one unit.",
       "tier": "freemium",
-      "approval": "none",
-      "description": "Generates synthetic test invoices for common scenarios, including deliberately invalid ones, so you can exercise a validator or integration.",
+      "meter": "fixtures",
+      "requires_key": false,
+      "approval_required": false,
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -293,7 +809,7 @@
               "AE",
               "SA"
             ],
-            "description": "AE for the UAE (PINT-AE), SA for Saudi Arabia (ZATCA)."
+            "description": "AE for the UAE (PINT AE), SA for Saudi Arabia (ZATCA)."
           },
           "scenario": {
             "type": "string",
@@ -304,35 +820,144 @@
               "debit_note",
               "zero_rated",
               "exempt",
-              "export"
+              "export",
+              "reverse_charge"
             ]
           },
           "count": {
+            "default": 1,
             "type": "integer",
             "minimum": 1,
-            "maximum": 10,
-            "default": 1
+            "maximum": 20
           },
           "include_invalid": {
-            "type": "boolean",
             "default": false,
-            "description": "Also return variants that fail on purpose, labelled with the rule they break."
+            "type": "boolean"
           }
         },
         "required": [
           "country",
           "scenario"
-        ],
-        "additionalProperties": false
+        ]
       },
-      "outputSummary": "Fixtures with name, scenario, XML and the expected validation result. All data is synthetic."
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string",
+            "enum": [
+              "AE",
+              "SA"
+            ],
+            "description": "AE for the UAE (PINT AE), SA for Saudi Arabia (ZATCA)."
+          },
+          "scenario": {
+            "type": "string"
+          },
+          "fixtures": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "file_name": {
+                  "type": "string"
+                },
+                "variant": {
+                  "type": "string"
+                },
+                "xml": {
+                  "type": "string"
+                },
+                "expected": {
+                  "type": "object",
+                  "properties": {
+                    "valid": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "valid"
+                  ],
+                  "additionalProperties": {}
+                }
+              },
+              "required": [
+                "file_name",
+                "variant",
+                "xml",
+                "expected"
+              ],
+              "additionalProperties": {}
+            }
+          },
+          "quota": {
+            "type": "object",
+            "properties": {
+              "plan": {
+                "type": "string"
+              },
+              "meter": {
+                "type": "string"
+              },
+              "used": {
+                "type": "number"
+              },
+              "limit": {
+                "type": "number"
+              },
+              "remaining": {
+                "type": "number"
+              },
+              "period": {
+                "type": "string",
+                "enum": [
+                  "day",
+                  "month"
+                ]
+              },
+              "resets_at": {
+                "type": "string"
+              },
+              "overage_units": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "plan",
+              "meter",
+              "used",
+              "limit",
+              "remaining",
+              "period",
+              "resets_at"
+            ],
+            "additionalProperties": false
+          },
+          "notice": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "country",
+          "scenario",
+          "fixtures"
+        ],
+        "additionalProperties": {}
+      }
     },
     {
-      "name": "batch_validate",
-      "title": "Validate a batch of invoices",
+      "name": "convert_invoice",
+      "title": "Convert data to a compliant e-invoice",
+      "description": "Converts JSON or CSV invoice data into UBL 2.1 XML for PINT AE or ZATCA, then validates each result. JSON can already follow the ReadyRegs canonical shape or be mapped with a mapping array from map_fields; CSV needs a mapping (one row per line, rows grouped by invoice number). defaults fills fields missing from every record, such as seller details. Returns XML, validation findings and warnings per invoice. Needs an API key; each invoice counts as one conversion.",
       "tier": "paid",
-      "approval": "none",
-      "description": "Validates up to 100 invoices in one call and groups the findings so repeated problems are easy to spot.",
+      "meter": "conversions",
+      "requires_key": true,
+      "approval_required": false,
+      "annotations": {
+        "readOnlyHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false
+      },
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -342,53 +967,442 @@
               "AE",
               "SA"
             ],
-            "description": "AE for the UAE (PINT-AE), SA for Saudi Arabia (ZATCA)."
+            "description": "AE for the UAE (PINT AE), SA for Saudi Arabia (ZATCA)."
           },
-          "invoices": {
+          "input_format": {
+            "type": "string",
+            "enum": [
+              "json",
+              "csv"
+            ]
+          },
+          "data": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 5000000
+          },
+          "mapping": {
+            "maxItems": 300,
             "type": "array",
-            "minItems": 1,
-            "maxItems": 100,
             "items": {
               "type": "object",
               "properties": {
-                "name": {
+                "source": {
                   "type": "string",
+                  "minLength": 1,
                   "maxLength": 200
+                },
+                "target": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                }
+              },
+              "required": [
+                "source",
+                "target"
+              ]
+            }
+          },
+          "defaults": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          }
+        },
+        "required": [
+          "country",
+          "input_format",
+          "data"
+        ]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string",
+            "enum": [
+              "AE",
+              "SA"
+            ],
+            "description": "AE for the UAE (PINT AE), SA for Saudi Arabia (ZATCA)."
+          },
+          "documents": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "invoice_number": {
+                  "type": "string"
+                },
+                "uuid": {
+                  "type": "string"
+                },
+                "valid": {
+                  "type": "boolean"
+                },
+                "error_count": {
+                  "type": "number"
+                },
+                "warning_count": {
+                  "type": "number"
+                },
+                "findings": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "rule_id": {
+                        "type": "string"
+                      },
+                      "severity": {
+                        "type": "string",
+                        "enum": [
+                          "error",
+                          "warning"
+                        ]
+                      },
+                      "message": {
+                        "type": "string"
+                      },
+                      "xpath": {
+                        "type": "string"
+                      },
+                      "line": {
+                        "type": "number"
+                      },
+                      "fix": {
+                        "type": "string"
+                      },
+                      "detail": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "rule_id",
+                      "severity",
+                      "message"
+                    ],
+                    "additionalProperties": {}
+                  }
+                },
+                "xml": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "invoice_number",
+                "uuid",
+                "valid",
+                "error_count",
+                "warning_count",
+                "findings",
+                "xml"
+              ],
+              "additionalProperties": {}
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "quota": {
+            "type": "object",
+            "properties": {
+              "plan": {
+                "type": "string"
+              },
+              "meter": {
+                "type": "string"
+              },
+              "used": {
+                "type": "number"
+              },
+              "limit": {
+                "type": "number"
+              },
+              "remaining": {
+                "type": "number"
+              },
+              "period": {
+                "type": "string",
+                "enum": [
+                  "day",
+                  "month"
+                ]
+              },
+              "resets_at": {
+                "type": "string"
+              },
+              "overage_units": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "plan",
+              "meter",
+              "used",
+              "limit",
+              "remaining",
+              "period",
+              "resets_at"
+            ],
+            "additionalProperties": false
+          },
+          "notice": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "country",
+          "documents",
+          "warnings"
+        ],
+        "additionalProperties": {}
+      }
+    },
+    {
+      "name": "batch_validate",
+      "title": "Validate a batch of invoices",
+      "description": "Validates many invoices in one call and returns per-invoice results, an aggregated summary of the most frequent rules, a CI-friendly summary line and exit code, and a batch_id. The batch_id keeps only counts and rule ids (never invoice content) and feeds readiness_report. Use it in CI or for an ERP export sample. Needs an API key; each invoice counts as one validation and the batch size depends on the plan.",
+      "tier": "paid",
+      "meter": "validations",
+      "requires_key": true,
+      "approval_required": false,
+      "annotations": {
+        "readOnlyHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string",
+            "enum": [
+              "AE",
+              "SA"
+            ],
+            "description": "AE for the UAE (PINT AE), SA for Saudi Arabia (ZATCA)."
+          },
+          "invoices": {
+            "minItems": 1,
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "maxLength": 100
                 },
                 "invoice_xml": {
                   "type": "string",
                   "minLength": 1,
-                  "maxLength": 2000000,
-                  "description": "Invoice XML (UBL 2.1). Processed in memory for this request only."
+                  "maxLength": 5000000
                 }
               },
               "required": [
-                "name",
                 "invoice_xml"
-              ],
-              "additionalProperties": false
+              ]
             }
           },
           "ruleset_version": {
             "type": "string",
-            "maxLength": 32
+            "maxLength": 60
           }
         },
         "required": [
           "country",
           "invoices"
-        ],
-        "additionalProperties": false
+        ]
       },
-      "outputSummary": "Per-invoice results, pass and fail totals, and the most frequent rule failures with counts."
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "batch_id": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "object",
+            "properties": {
+              "country": {
+                "type": "string"
+              },
+              "total": {
+                "type": "number"
+              },
+              "valid": {
+                "type": "number"
+              },
+              "invalid": {
+                "type": "number"
+              },
+              "error_count": {
+                "type": "number"
+              },
+              "warning_count": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "country",
+              "total",
+              "valid",
+              "invalid",
+              "error_count",
+              "warning_count"
+            ],
+            "additionalProperties": {}
+          },
+          "exit_code": {
+            "type": "number"
+          },
+          "ci_summary": {
+            "type": "string"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "valid": {
+                  "type": "boolean"
+                },
+                "error_count": {
+                  "type": "number"
+                },
+                "warning_count": {
+                  "type": "number"
+                },
+                "findings": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "rule_id": {
+                        "type": "string"
+                      },
+                      "severity": {
+                        "type": "string",
+                        "enum": [
+                          "error",
+                          "warning"
+                        ]
+                      },
+                      "message": {
+                        "type": "string"
+                      },
+                      "xpath": {
+                        "type": "string"
+                      },
+                      "line": {
+                        "type": "number"
+                      },
+                      "fix": {
+                        "type": "string"
+                      },
+                      "detail": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "rule_id",
+                      "severity",
+                      "message"
+                    ],
+                    "additionalProperties": {}
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "valid",
+                "error_count",
+                "warning_count",
+                "findings"
+              ],
+              "additionalProperties": {}
+            }
+          },
+          "quota": {
+            "type": "object",
+            "properties": {
+              "plan": {
+                "type": "string"
+              },
+              "meter": {
+                "type": "string"
+              },
+              "used": {
+                "type": "number"
+              },
+              "limit": {
+                "type": "number"
+              },
+              "remaining": {
+                "type": "number"
+              },
+              "period": {
+                "type": "string",
+                "enum": [
+                  "day",
+                  "month"
+                ]
+              },
+              "resets_at": {
+                "type": "string"
+              },
+              "overage_units": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "plan",
+              "meter",
+              "used",
+              "limit",
+              "remaining",
+              "period",
+              "resets_at"
+            ],
+            "additionalProperties": false
+          },
+          "notice": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "batch_id",
+          "summary",
+          "exit_code",
+          "ci_summary",
+          "results"
+        ],
+        "additionalProperties": {}
+      }
     },
     {
       "name": "run_zatca_sandbox",
-      "title": "Run an invoice through the ZATCA sandbox",
+      "title": "Run a ZATCA sandbox compliance check",
+      "description": "Sends one signed ZATCA invoice to the ZATCA developer portal or simulation compliance-check endpoint and returns ZATCA's own status, errors and warnings. Production is never called. Needs an API key, a stored compliance CSID referenced by credential_ref, and approval because it calls an external government system. Without approved: true it only describes the action.",
       "tier": "paid",
-      "approval": "required",
-      "approvalReason": "Sends the invoice to a ZATCA non-production environment using the user's own simulation credentials. Production is never available.",
-      "description": "Submits an invoice to a ZATCA non-production environment (developer portal sandbox or simulation) using simulation credentials the user stored in their ReadyRegs account. It never connects to production.",
+      "meter": "sandbox",
+      "requires_key": true,
+      "approval_required": true,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -397,42 +1411,154 @@
             "enum": [
               "developer_portal",
               "simulation"
-            ],
-            "description": "Non-production environments only."
+            ]
           },
           "invoice_xml": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 2000000,
-            "description": "Invoice XML (UBL 2.1). Processed in memory for this request only."
+            "maxLength": 5000000
           },
           "credential_ref": {
             "type": "string",
-            "minLength": 1,
+            "minLength": 4,
             "maxLength": 64,
-            "description": "ID of a simulation credential saved in the user's ReadyRegs account. Never pass secrets in this field."
+            "description": "Reference returned when the compliance CSID was stored in the ReadyRegs dashboard."
+          },
+          "approved": {
+            "description": "Set to true only after the user has confirmed this action.",
+            "type": "boolean"
           }
         },
         "required": [
           "environment",
           "invoice_xml",
           "credential_ref"
-        ],
-        "additionalProperties": false
+        ]
       },
-      "outputSummary": "The sandbox response status, ZATCA validation messages mapped to rule IDs, and the environment used."
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "approval_required",
+              "completed"
+            ]
+          },
+          "action": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "meter": {
+            "type": "string"
+          },
+          "environment": {
+            "type": "string"
+          },
+          "http_status": {
+            "type": "number"
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "message"
+              ],
+              "additionalProperties": {}
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "message"
+              ],
+              "additionalProperties": {}
+            }
+          },
+          "quota": {
+            "type": "object",
+            "properties": {
+              "plan": {
+                "type": "string"
+              },
+              "meter": {
+                "type": "string"
+              },
+              "used": {
+                "type": "number"
+              },
+              "limit": {
+                "type": "number"
+              },
+              "remaining": {
+                "type": "number"
+              },
+              "period": {
+                "type": "string",
+                "enum": [
+                  "day",
+                  "month"
+                ]
+              },
+              "resets_at": {
+                "type": "string"
+              },
+              "overage_units": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "plan",
+              "meter",
+              "used",
+              "limit",
+              "remaining",
+              "period",
+              "resets_at"
+            ],
+            "additionalProperties": false
+          },
+          "notice": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": {}
+      }
     },
     {
       "name": "readiness_report",
-      "title": "Readiness report",
+      "title": "Create a readiness report",
+      "description": "Builds an e-invoicing readiness report from one or more batch_validate results: overall score, status, top issues with fixes, deadlines and next steps, as JSON, Markdown or HTML. Use it when a user wants a shareable summary for management or an implementation partner. Needs an API key and uses one report credit, so it asks for approval first. Without approved: true it only describes the action.",
       "tier": "outcome",
-      "approval": "required",
-      "approvalReason": "Creates a one-time paid report and uses report credit or a purchase on the user's account.",
-      "description": "Builds a one-time readiness report for a set of invoices: pass rates, recurring failures, field gaps and a prioritised fix list.",
+      "meter": "reports",
+      "requires_key": true,
+      "approval_required": true,
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      },
       "inputSchema": {
         "type": "object",
         "properties": {
           "country": {
+            "default": "both",
             "type": "string",
             "enum": [
               "AE",
@@ -440,32 +1566,130 @@
               "both"
             ]
           },
-          "batch_id": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 64,
-            "description": "ID from a previous batch_validate call."
+          "batch_ids": {
+            "minItems": 1,
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 4,
+              "maxLength": 64
+            }
           },
           "company_name": {
             "type": "string",
+            "minLength": 1,
             "maxLength": 200
           },
           "format": {
+            "default": "markdown",
             "type": "string",
             "enum": [
-              "pdf",
-              "json"
-            ],
-            "default": "pdf"
+              "json",
+              "markdown",
+              "html"
+            ]
+          },
+          "approved": {
+            "description": "Set to true only after the user has confirmed this action.",
+            "type": "boolean"
           }
         },
         "required": [
-          "country",
-          "batch_id"
-        ],
-        "additionalProperties": false
+          "batch_ids",
+          "company_name"
+        ]
       },
-      "outputSummary": "report_id, a time-limited download link, an overall readiness summary, and the top findings."
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "approval_required",
+              "completed"
+            ]
+          },
+          "action": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "meter": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string"
+          },
+          "report": {
+            "type": "object",
+            "properties": {
+              "score": {
+                "type": "number"
+              },
+              "status": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "score",
+              "status"
+            ],
+            "additionalProperties": {}
+          },
+          "content": {
+            "type": "string"
+          },
+          "quota": {
+            "type": "object",
+            "properties": {
+              "plan": {
+                "type": "string"
+              },
+              "meter": {
+                "type": "string"
+              },
+              "used": {
+                "type": "number"
+              },
+              "limit": {
+                "type": "number"
+              },
+              "remaining": {
+                "type": "number"
+              },
+              "period": {
+                "type": "string",
+                "enum": [
+                  "day",
+                  "month"
+                ]
+              },
+              "resets_at": {
+                "type": "string"
+              },
+              "overage_units": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "plan",
+              "meter",
+              "used",
+              "limit",
+              "remaining",
+              "period",
+              "resets_at"
+            ],
+            "additionalProperties": false
+          },
+          "notice": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": {}
+      }
     }
   ]
 }
