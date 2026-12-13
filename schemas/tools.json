@@ -608,7 +608,7 @@
     {
       "name": "map_fields",
       "title": "Map ERP fields to e-invoice fields",
-      "description": "Suggests how source columns from an ERP, spreadsheet or API map to the canonical ReadyRegs invoice fields and their PINT AE or ZATCA business terms. Use it before convert_invoice. Returns suggestions with confidence, unmapped columns, missing required fields and a ready mapping array. Pass a sample record to improve accuracy; values are used only for this call.",
+      "description": "Suggests how source columns from an ERP, spreadsheet or API map to the canonical ReadyRegs invoice fields and their PINT AE or ZATCA business terms. Use it before convert_invoice. Set preset to odoo, zoho_books, quickbooks, xero or tally when the columns come from that system's standard export, so its column names map with high confidence. Returns suggestions with confidence, unmapped columns, missing required fields and a ready mapping array. Pass a sample record to improve accuracy; values are used only for this call.",
       "tier": "freemium",
       "meter": "mappings",
       "requires_key": false,
@@ -645,6 +645,17 @@
               "type": "string"
             },
             "additionalProperties": {}
+          },
+          "preset": {
+            "description": "ERP whose standard export the columns come from: odoo, zoho_books, quickbooks, xero or tally.",
+            "type": "string",
+            "enum": [
+              "odoo",
+              "zoho_books",
+              "quickbooks",
+              "xero",
+              "tally"
+            ]
           }
         },
         "required": [

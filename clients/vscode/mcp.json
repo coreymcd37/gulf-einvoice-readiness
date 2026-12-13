@@ -1,8 +1,19 @@
 {
-  "mcpServers": {
+  "inputs": [
+    {
+      "type": "promptString",
+      "id": "readyregs-key",
+      "description": "ReadyRegs API key (leave empty for the free tier)",
+      "password": true
+    }
+  ],
+  "servers": {
     "readyregs": {
       "type": "http",
-      "url": "https://mcp.readyregs.com/mcp"
+      "url": "https://mcp.readyregs.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ${input:readyregs-key}"
+      }
     }
   }
 }

@@ -53,11 +53,14 @@ if (server) {
 const configs = ["mcp.json", ...files.filter((f) => f.startsWith("clients/") && f.endsWith(".json"))];
 for (const f of configs) {
   const c = json(f);
-  const s = c?.mcpServers?.readyregs;
+  // VS Code reads .vscode/mcp.json with a top-level "servers" key and an explicit transport type.
+  const vscode = f.startsWith("clients/vscode/");
+  const s = vscode ? c?.servers?.readyregs : c?.mcpServers?.readyregs;
   if (!s) {
-    fail(f + ": missing mcpServers.readyregs");
+    fail(f + ": missing " + (vscode ? "servers" : "mcpServers") + ".readyregs");
     continue;
   }
+  if (vscode && s.type !== "http") fail(f + ': VS Code servers need "type": "http"');
   const url = s.url ?? s.serverUrl ?? s.args?.find((a) => typeof a === "string" && a.startsWith("http"));
   if (url !== SERVER_URL) fail(f + ": server URL must be " + SERVER_URL);
   if (/[?&](key|token|api_key)=/i.test(JSON.stringify(c))) fail(f + ": credentials must not be in a URL");

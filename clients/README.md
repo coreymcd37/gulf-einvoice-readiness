@@ -33,11 +33,21 @@ See [claude-desktop/README.md](claude-desktop/README.md).
 
 ## VS Code
 
-Copy [vscode/mcp.json](vscode/mcp.json) to `.mcp.json` in your workspace root, or run **MCP: Add Server** from the Command Palette, choose HTTP and paste the server URL. To use a key, add a `headers` object with `Authorization`.
+Copy [vscode/mcp.json](vscode/mcp.json) to `.vscode/mcp.json` in your workspace, or run **MCP: Add Server** from the Command Palette, choose HTTP and paste the server URL. The file uses VS Code's `servers` format with `"type": "http"` and asks for the key once through an input prompt, then keeps it in VS Code's secret storage. Leave the prompt empty to stay on the free tier.
 
 ## Windsurf
 
 Merge [windsurf/mcp_config.json](windsurf/mcp_config.json) into `~/.codeium/windsurf/mcp_config.json`, then refresh the MCP servers in Cascade. To use a key, add `"headers": { "Authorization": "Bearer <key>" }` next to `serverUrl`.
+
+## REST API (ERPs, workflow tools and CI)
+
+Systems that don't speak MCP can call the same tools as plain JSON at `https://mcp.readyregs.com/v1`, for example `POST /v1/validate`, `POST /v1/convert` or `POST /v1/map-fields`. The OpenAPI 3.1 spec at `https://mcp.readyregs.com/v1/openapi.json` imports into Postman, Insomnia, Zapier, Make, n8n or an SDK generator. Keys, limits and the free tier are the same as MCP.
+
+```bash
+curl -s 'https://mcp.readyregs.com/v1/validate?country=AE' \
+  -H "Content-Type: application/xml" \
+  --data-binary @invoice.xml
+```
 
 ## Registries
 

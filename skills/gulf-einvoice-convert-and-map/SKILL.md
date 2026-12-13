@@ -18,13 +18,13 @@ Do not use it to produce invoices that will be issued to real customers without 
 ## Inputs
 
 - `country`: `AE` or `SA`.
-- For mapping: `source_fields` (up to 300 field or column names) and optionally one `sample_record` with synthetic or masked values, which improves the matches.
+- For mapping: `source_fields` (up to 300 field or column names), optionally one `sample_record` with synthetic or masked values, which improves the matches, and `preset` (`odoo`, `zoho_books`, `quickbooks`, `xero` or `tally`) when the columns come from that system's standard export.
 - For conversion: `input_format` (`json` or `csv`), the `data` as text, the `mapping` from `map_fields` when the source uses its own field names, and optional `defaults` such as seller details that every invoice shares. CSV rows with the same invoice number become one invoice with several lines.
 - For fixtures: the `scenario` (`standard_tax_invoice`, `simplified_invoice`, `credit_note`, `debit_note`, `zero_rated`, `exempt`, `export` or `reverse_charge`), a `count` from 1 to 20, and `include_invalid` for negative tests.
 
 ## Sequence
 
-1. Run `map_fields` with the source field names. Show the user the mappings and the required target fields that nothing maps to.
+1. Run `map_fields` with the source field names, and the `preset` when the user names their ERP or the columns clearly come from one. Show the user the mappings and the required target fields that nothing maps to.
 2. Let the user settle any gaps or low-confidence mappings. Do not guess values for missing required fields.
 3. Run `convert_invoice` with the data and the agreed mapping.
 4. Read the validation result that comes back with each XML document. Fix the data and convert again if there are errors. Use the `gulf-einvoice-validate` skill for the details of any finding.

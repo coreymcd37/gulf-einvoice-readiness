@@ -3,7 +3,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Validate](https://github.com/coreymcd37/gulf-einvoice-readiness/actions/workflows/validate.yml/badge.svg)](https://github.com/coreymcd37/gulf-einvoice-readiness/actions/workflows/validate.yml)
 
-A free plugin and MCP server that lets your agent pre-validate, convert and test e-invoices for the UAE (PINT AE) and Saudi Arabia (ZATCA). It connects to the hosted ReadyRegs MCP server and comes with three skills that tell the agent how to use the tools in the right order.
+A free plugin and MCP server that lets your agent pre-validate, convert and test e-invoices for the UAE (PINT AE) and Saudi Arabia (ZATCA). It connects to the hosted ReadyRegs MCP server and comes with three skills that tell the agent how to use the tools in the right order. The same tools are also a plain REST API for ERPs, workflow tools and CI.
 
 I built it because getting an invoice XML to pass the Gulf rule sets takes a lot of trial and error, and most of that error can be caught before an invoice ever reaches a service provider or the tax authority.
 
@@ -27,7 +27,7 @@ Version 1.0.0. The plugin, skills, tool schemas and client configs are in this r
 | Requirements | UAE and Saudi e-invoicing requirements, deadlines and onboarding steps with source links |
 | Checks | TRN and Saudi VAT number format checks, rule explanations, ZATCA QR decoding |
 | Validation | UBL invoice XML checked against PINT AE 1.0.5 or ZATCA rules, with fix hints |
-| Conversion | Field mapping from ERP and spreadsheet exports, JSON or CSV to UBL XML |
+| Conversion | Field mapping from ERP and spreadsheet exports (presets for Odoo, Zoho Books, QuickBooks, Xero and Tally), JSON or CSV to UBL XML |
 | Test data | Synthetic valid and invalid invoices for 8 common scenarios |
 | Readiness | Batch validation with CI output, ZATCA sandbox runs, and a readiness report |
 
@@ -41,9 +41,10 @@ The server URL is `https://mcp.readyregs.com/mcp` (Streamable HTTP). Without an 
 | Grok Bot | Install **Gulf E-Invoicing Readiness** from the plugin catalog. Set `READYREGS_API_KEY` in the plugin settings, or leave it empty for the free tier |
 | Claude Code | `claude mcp add --transport http readyregs https://mcp.readyregs.com/mcp`, or use [clients/claude-code/.mcp.json](clients/claude-code/.mcp.json) |
 | Claude Desktop and claude.ai | Add a custom connector with the server URL (free tier), or use [clients/claude-desktop](clients/claude-desktop/README.md) to send a key |
-| VS Code | [clients/vscode/mcp.json](clients/vscode/mcp.json) |
+| VS Code | Copy [clients/vscode/mcp.json](clients/vscode/mcp.json) to `.vscode/mcp.json` |
 | Windsurf | [clients/windsurf/mcp_config.json](clients/windsurf/mcp_config.json) |
 | Anything else | Point any MCP client that supports Streamable HTTP at the server URL |
+| ERP, Zapier, Make, n8n or CI | Call the REST API at `https://mcp.readyregs.com/v1` (for example `POST /v1/validate`). The OpenAPI 3.1 spec is at `https://mcp.readyregs.com/v1/openapi.json` |
 
 Step-by-step notes for each client are in [clients/README.md](clients/README.md). The server is also described in [server.json](server.json) for the official MCP Registry.
 
@@ -54,10 +55,10 @@ Step-by-step notes for each client are in [clients/README.md](clients/README.md)
 | No key | 10 a day | none | 5 a day | 5 a day | none | none | none |
 | Free key | 50 a month | 10 a month | 25 a month | 25 a month | none | none | 10 |
 | Builder | 2,000 a month | 500 | 500 | 500 | 100 | none | 100 |
-| Team | 10,000 a month | 2,500 | 2,500 | 2,500 | 500 | 1 | 500 |
+| Team | 10,000 a month | 2,500 | 2,500 | 2,500 | 500 | 2 | 500 |
 | Integrator | 50,000 a month | 10,000 | 10,000 | 10,000 | 2,500 | 3 | 1,000 |
 
-The four reference tools (requirements, tax ID check, rule explanations, QR decoding) are free and unmetered, with rate limits. Reports can also be bought one at a time. Prices are on [readyregs.com](https://readyregs.com).
+The four reference tools (requirements, tax ID check, rule explanations, QR decoding) are free and unmetered, with rate limits. Builder is $29 a month, Team $99 and Integrator $299, or two months free on annual billing. Report credits are $79 each or $299 for five, and Enterprise plans are custom. Current prices are on [readyregs.com/pricing](https://readyregs.com/pricing).
 
 Every metered result includes a `quota` object with what is left. When a limit is reached, the tool returns `quota_exceeded` with an upgrade link. Nothing is charged automatically unless a paid account has turned on overage.
 
