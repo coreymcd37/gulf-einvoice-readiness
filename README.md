@@ -37,6 +37,8 @@ Version 1.0.0. The plugin, skills, tool schemas and client configs are in this r
 
 The server URL is `https://mcp.readyregs.com/mcp` (Streamable HTTP). To use a ReadyRegs API key, send it as `Authorization: Bearer <key>`. The key goes in a header only, never in a URL.
 
+Need an API key? Create one in your [ReadyRegs dashboard](https://readyregs.com/dashboard#keys).
+
 | Client | How |
 | --- | --- |
 | Cursor | Install **Gulf E-Invoicing Readiness** from the plugin marketplace, or copy [clients/cursor/mcp.json](clients/cursor/mcp.json) into `.cursor/mcp.json` |
