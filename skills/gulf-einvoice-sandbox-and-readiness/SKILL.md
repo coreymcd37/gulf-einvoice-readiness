@@ -18,7 +18,7 @@ Do not use it to issue, report or clear real invoices.
 ## Inputs
 
 - `country`: `AE` or `SA`, or `both` for the report.
-- For a batch: `invoices`, each with an optional `id` and its `invoice_xml`. The batch size depends on the plan: 10 on the free key, 100 on Builder, 500 on Team and 1,000 on Integrator.
+- For a batch: `invoices`, each with an optional `id` and its `invoice_xml`. If the server says the batch is too large, split it into smaller batches.
 - For the sandbox: `environment` (`developer_portal` or `simulation`), the signed `invoice_xml`, and a `credential_ref`, which is the ID of a compliance CSID the user stored in their ReadyRegs account.
 - For the report: `batch_ids` (1 to 10) from completed batches, the `company_name`, and `format` (`json`, `markdown` or `html`).
 
@@ -36,7 +36,7 @@ Do not use it to issue, report or clear real invoices.
 - ZATCA rejects unsigned invoices. The tool reads the invoice hash from the signature, so an unsigned invoice comes back as an input error before anything is sent.
 - Never ask the user to paste a CSID, secret, certificate or private key into the chat. If they have no `credential_ref`, tell them to store their compliance CSID in their ReadyRegs account and bring back the reference ID.
 - Confirm the `batch_ids` belong to the batches the user means before building a report. Batches are only visible to the account that ran them.
-- Report limit or plan messages as returned. Do not retry in a loop.
+- If the server returns an error message, show it to the user as returned. Do not retry in a loop.
 
 ## Return
 
@@ -47,6 +47,6 @@ For a batch: the `batch_id`, totals for valid and invalid, then the most frequen
 Two tools wait for an explicit yes from the user in this conversation. Called without `approved: true`, they return `status: "approval_required"` with a description of the action and do nothing else.
 
 - `run_zatca_sandbox`: say which invoice, which environment and which stored credential reference will be used, and that it sends the invoice to a ZATCA non-production system. Wait for a clear yes, then call again with `approved: true`. A general instruction to "test it" is not enough.
-- `readiness_report`: say that it uses one report from the user's plan or report credits, and which batches it covers. Wait for a clear yes, then call again with `approved: true`.
+- `readiness_report`: say which batches it covers, and show any message the tool returned about what the run uses. Wait for a clear yes, then call again with `approved: true`.
 
-If the user says no or does not answer, do not make the call and do not ask again. `batch_validate` needs no approval; it counts one validation per invoice. If a tool returns an upgrade link, show it and let the user decide.
+If the user says no or does not answer, do not make the call and do not ask again. `batch_validate` needs no approval. If a tool returns a link, show it to the user and let them decide what to do with it.

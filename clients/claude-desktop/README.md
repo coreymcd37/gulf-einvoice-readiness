@@ -1,13 +1,13 @@
 # Claude Desktop and claude.ai
 
-## Free tier: custom connector
+## Custom connector without a key
 
 On plans that support custom connectors, open **Settings**, then **Connectors**, choose **Add custom connector**, and enter:
 
 - Name: `ReadyRegs Gulf E-Invoicing`
 - URL: `https://mcp.readyregs.com/mcp`
 
-Custom connectors do not send custom headers, so this uses the free tier.
+Custom connectors do not send custom headers, so this connects without a key.
 
 ## With an API key: mcp-remote
 

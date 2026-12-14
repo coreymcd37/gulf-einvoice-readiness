@@ -2,8 +2,8 @@
 
 Every client connects to the same server: `https://mcp.readyregs.com/mcp` over Streamable HTTP.
 
-- **No key:** leave the `Authorization` header out, or leave the key variable empty. You get the free tier.
-- **With a key:** send `Authorization: Bearer <key>`. Keys start with `rr_live_` and come from your account at [readyregs.com](https://readyregs.com). Keep the key in an environment variable or your client's secret storage, not in a file you commit.
+- **No key:** leave the `Authorization` header out, or leave the key variable empty. The plugin works as installed.
+- **With a key:** send `Authorization: Bearer <key>`. Keys start with `rr_live_`. Keep the key in an environment variable or your client's secret storage, not in a file you commit.
 
 ## Cursor
 
@@ -18,14 +18,14 @@ Install **Gulf E-Invoicing Readiness** from the Grok Bot plugin catalog. The plu
 ## Claude Code
 
 ```bash
-# free tier
+# no key
 claude mcp add --transport http readyregs https://mcp.readyregs.com/mcp
 
 # with a key
 claude mcp add --transport http readyregs https://mcp.readyregs.com/mcp --header "Authorization: Bearer $READYREGS_API_KEY"
 ```
 
-Or put [claude-code/.mcp.json](claude-code/.mcp.json) in your project root to share the server with your team. It reads `READYREGS_API_KEY` from the environment and falls back to the free tier when it is not set.
+Or put [claude-code/.mcp.json](claude-code/.mcp.json) in your project root to share the server with your team. It reads `READYREGS_API_KEY` from the environment and works without it when it is not set.
 
 ## Claude Desktop and claude.ai
 
@@ -33,7 +33,7 @@ See [claude-desktop/README.md](claude-desktop/README.md).
 
 ## VS Code
 
-Copy [vscode/mcp.json](vscode/mcp.json) to `.vscode/mcp.json` in your workspace, or run **MCP: Add Server** from the Command Palette, choose HTTP and paste the server URL. The file uses VS Code's `servers` format with `"type": "http"` and asks for the key once through an input prompt, then keeps it in VS Code's secret storage. Leave the prompt empty to stay on the free tier.
+Copy [vscode/mcp.json](vscode/mcp.json) to `.vscode/mcp.json` in your workspace, or run **MCP: Add Server** from the Command Palette, choose HTTP and paste the server URL. The file uses VS Code's `servers` format with `"type": "http"` and asks for the key once through an input prompt, then keeps it in VS Code's secret storage. Leave the prompt empty to use it without a key.
 
 ## Windsurf
 
@@ -41,7 +41,7 @@ Merge [windsurf/mcp_config.json](windsurf/mcp_config.json) into `~/.codeium/wind
 
 ## REST API (ERPs, workflow tools and CI)
 
-Systems that don't speak MCP can call the same tools as plain JSON at `https://mcp.readyregs.com/v1`, for example `POST /v1/validate`, `POST /v1/convert` or `POST /v1/map-fields`. The OpenAPI 3.1 spec at `https://mcp.readyregs.com/v1/openapi.json` imports into Postman, Insomnia, Zapier, Make, n8n or an SDK generator. Keys, limits and the free tier are the same as MCP.
+Systems that don't speak MCP can call the same tools as plain JSON at `https://mcp.readyregs.com/v1`, for example `POST /v1/validate`, `POST /v1/convert` or `POST /v1/map-fields`. The OpenAPI 3.1 spec at `https://mcp.readyregs.com/v1/openapi.json` imports into Postman, Insomnia, Zapier, Make, n8n or an SDK generator. Keys work the same way as with MCP.
 
 ```bash
 curl -s 'https://mcp.readyregs.com/v1/validate?country=AE' \

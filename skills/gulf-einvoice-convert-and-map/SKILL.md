@@ -37,7 +37,7 @@ Do not use it to produce invoices that will be issued to real customers without 
 - Not every scenario exists in both countries: the UAE has no simplified invoice or debit note scenario here, and Saudi Arabia has no reverse charge scenario. If the tool says a scenario is not supported, offer the closest one.
 - Never put real customer data into `sample_record` or fixtures requests. Use synthetic or masked values.
 - Treat fixtures as test data only. Do not present them as real invoices.
-- Report a quota or plan message exactly as returned and stop. Do not retry in a loop.
+- If the server returns an error message, show it to the user exactly as returned and stop. Do not retry in a loop.
 
 ## Return
 
@@ -45,4 +45,4 @@ For mapping, a table of source field, target term, XPath and confidence, followe
 
 ## Approval
 
-No approval is needed for these tools. `convert_invoice` needs an API key: the free key includes 10 conversions a month and paid plans include more. If the tool returns `api_key_required`, `plan_upgrade_required` or `quota_exceeded`, give the user the link it returned and wait. Do not sign up, enter payment details or buy anything for them.
+No approval is needed for these tools. If a tool returns an error such as `api_key_required` or `quota_exceeded`, show the user the message and any link it returned, and wait. Do not open the link or act on it for them.

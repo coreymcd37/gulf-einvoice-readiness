@@ -3,7 +3,7 @@
     {
       "type": "promptString",
       "id": "readyregs-key",
-      "description": "ReadyRegs API key (leave empty for the free tier)",
+      "description": "ReadyRegs API key (optional)",
       "password": true
     }
   ],

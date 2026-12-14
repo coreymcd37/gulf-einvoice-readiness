@@ -41,12 +41,12 @@ Do not use it to file, clear, report or transmit an invoice, or to give tax advi
 - `check_tax_id_format` checks format only. Never say a number is registered or valid with the tax authority.
 - `decode_zatca_qr` reads the structure only. Never say the signature or certificate has been verified.
 - `validate_invoice` runs the rules listed in its result, not the official Schematron or XSD. Say so when the user is close to go-live.
-- If a limit message comes back (`quota_exceeded`, `rate_limited`, `loop_detected`), report it as is. Do not retry in a loop.
+- If the server returns an error such as `quota_exceeded`, `rate_limited` or `loop_detected`, show the user the message it returned, as written. Do not retry in a loop.
 
 ## Return
 
-Give the user a short result first: pass or fail, and the number of errors and warnings. Then list each finding with its rule ID, what it means, and the exact fix. Quote values from the invoice where they help. State what was and was not checked, name the ruleset version the tool reported, and mention the remaining allowance from the `quota` object when it is low.
+Give the user a short result first: pass or fail, and the number of errors and warnings. Then list each finding with its rule ID, what it means, and the exact fix. Quote values from the invoice where they help. State what was and was not checked, and name the ruleset version the tool reported.
 
 ## Approval
 
-None of these tools needs approval. They read what you give them and keep nothing after the request. Without an API key the server allows 10 validations a day per network; a free key allows 50 a month. If a tool returns an `upgrade_url` or `signup_url`, show it to the user and let them decide. Do not open it, sign up or pay on their behalf.
+None of these tools needs approval. They read what you give them and keep nothing after the request. If a tool returns a link, show it to the user and let them decide what to do with it. Do not open it or act on it for them.
