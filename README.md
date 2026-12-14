@@ -75,6 +75,7 @@ Tools that need approval return `approval_required` with a description of what t
 | [gulf-einvoice-validate](skills/gulf-einvoice-validate/SKILL.md) | Requirements, tax ID checks, rule explanations, QR decoding, invoice validation |
 | [gulf-einvoice-convert-and-map](skills/gulf-einvoice-convert-and-map/SKILL.md) | Field mapping, conversion to UBL XML, test fixtures |
 | [gulf-einvoice-sandbox-and-readiness](skills/gulf-einvoice-sandbox-and-readiness/SKILL.md) | Batch validation, ZATCA sandbox runs, readiness report |
+| [readyregs-switch-api-key](skills/readyregs-switch-api-key/SKILL.md) | Applying a ReadyRegs API key or switching to a new one in the MCP configuration |
 
 Each skill follows the same six sections: when to use, inputs, sequence, validation, return and approval.
 
